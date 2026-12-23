@@ -25,6 +25,7 @@ dependencies {
     implementation("net.fabricmc.fabric-api:fabric-api:${Versions.FABRIC_API}")
     implementation("net.fabricmc.fabric-api:fabric-command-api-v2:${Versions.FABRIC_COMMAND_API_V2}")
     implementation("net.fabricmc.fabric-api:fabric-lifecycle-events-v1:${Versions.FABRIC_LIFECYCLE_EVENTS_V1}")
+    implementation("net.fabricmc.fabric-api:fabric-permission-api-v1:${Versions.FABRIC_PERMISSION_API_V1}")
 }
 
 litecommandsPublish {

@@ -1,10 +1,12 @@
 package dev.rollczi.litecommands.fabric;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.rollczi.litecommands.argument.parser.input.ParseableInput;
@@ -25,6 +27,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 
 public class FabricCommand<SOURCE> {
 
@@ -46,8 +49,8 @@ public class FabricCommand<SOURCE> {
 
     public LiteralArgumentBuilder<SOURCE> toLiteral() {
         LiteralArgumentBuilder<SOURCE> baseArgument = LiteralArgumentBuilder.<SOURCE>literal(baseRoute.getName())
-            .requires(context -> !settings.isNativePermission() || permissionService.isPermitted(senderFactory.create(context), baseRoute))
-            .executes(context -> execute(context));
+            .requires(this.requirement(source -> !settings.isNativePermission() || permissionService.isPermitted(senderFactory.create(source), baseRoute)))
+            .executes(this::execute);
         this.appendRoute(baseArgument, baseRoute);
         return baseArgument;
     }
@@ -57,8 +60,8 @@ public class FabricCommand<SOURCE> {
         LiteralArgumentBuilder<SOURCE> literal = isBase
             ? baseLiteral
             : LiteralArgumentBuilder.<SOURCE>literal(route.getName())
-                .requires(source -> this.hasAnyPermission(source, route))
-                .executes(context -> execute(context));
+                .requires(this.requirement(source -> this.hasAnyPermission(source, route)))
+                .executes(this::execute);
 
         literal.then(this.createArguments(route));
 
@@ -73,10 +76,22 @@ public class FabricCommand<SOURCE> {
     @NotNull
     private RequiredArgumentBuilder<SOURCE, String> createArguments(CommandRoute<SOURCE> route) {
         return RequiredArgumentBuilder
-            .<SOURCE, String>argument(settings.getInputInspectionDisplay(), StringArgumentType.greedyString())
-            .requires(source -> hasAnyPermission(source, route))
-            .executes(context -> execute(context))
-            .suggests((context, builder) -> suggests(context, builder));
+            .<SOURCE, String>argument(settings.getInputInspectionDisplay(), this.argumentType())
+            .requires(this.requirement(source -> this.hasAnyPermission(source, route)))
+            .executes(this::execute)
+            .suggests(this.suggestionProvider());
+    }
+
+    protected ArgumentType<String> argumentType() {
+        return StringArgumentType.greedyString();
+    }
+
+    protected Predicate<SOURCE> requirement(Predicate<SOURCE> requirement) {
+        return requirement;
+    }
+
+    protected SuggestionProvider<SOURCE> suggestionProvider() {
+        return (context, builder) -> this.suggests(context.getSource(), context.getInput(), builder);
     }
 
     private boolean hasAnyPermission(SOURCE source, CommandRoute<SOURCE> route) {
@@ -106,18 +121,17 @@ public class FabricCommand<SOURCE> {
         return Command.SINGLE_SUCCESS;
     }
 
-    private @NotNull CompletableFuture<Suggestions> suggests(CommandContext<SOURCE> context, SuggestionsBuilder builder) {
+    protected @NotNull CompletableFuture<Suggestions> suggests(SOURCE source, String input, SuggestionsBuilder builder) {
         return CompletableFuture.supplyAsync(() -> {
-            String input = context.getInput();
             RawCommand rawCommand = RawCommand.from(input);
             SuggestionInput<?> suggestionInput = rawCommand.toSuggestionInput();
-            PlatformSender platformSender = this.senderFactory.create(context.getSource());
+            PlatformSender platformSender = this.senderFactory.create(source);
             Invocation<SOURCE> invocation = new Invocation<>(platformSender, baseRoute.getName(), rawCommand.getLabel(), suggestionInput);
 
             SuggestionResult suggest = suggestionHook.suggest(invocation, suggestionInput);
 
             List<String> arguments = suggestionInput.asList();
-            int start = input.length() - arguments.get(arguments.size() - 1).length();
+            int start = input.length() - arguments.getLast().length();
             SuggestionsBuilder suggestionsBuilder = builder.createOffset(start);
 
             for (Suggestion suggestion : suggest.getSuggestions()) {

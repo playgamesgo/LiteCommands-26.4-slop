@@ -2,7 +2,7 @@ import org.jetbrains.kotlin.gradle.utils.extendsFrom
 
 plugins {
     id("java")
-    id("net.fabricmc.fabric-loom") version "1.17.11"
+    id("net.fabricmc.fabric-loom") version "1.20.2"
 }
 
 java {
@@ -26,10 +26,10 @@ configurations {
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:26.2")
+    minecraft("com.mojang:minecraft:26.4.1")
 
-    implementation("net.fabricmc:fabric-loader:0.19.3")
-    implementation("net.fabricmc.fabric-api:fabric-api:0.152.1+26.2")
+    implementation("net.fabricmc:fabric-loader:0.20.1")
+    implementation("net.fabricmc.fabric-api:fabric-api:0.170.1+26.4.1")
 
     localRuntime("maven.modrinth:fabric-permissions-api:0.7.0")
 //    localRuntime("maven.modrinth:luckperms:5.4.36-fabric") TODO we need wait for release

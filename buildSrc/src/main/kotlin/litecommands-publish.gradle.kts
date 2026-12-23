@@ -4,7 +4,15 @@ plugins {
 }
 
 group = "dev.rollczi"
-version = "3.11.1-SNAPSHOT"
+version = "3.11.2-SNAPSHOT"
+
+val r2Modules = setOf(
+    "litecommands-fabric",
+    "litecommands-framework",
+    "litecommands-core",
+    "litecommands-annotations",
+    "litecommands-programmatic",
+)
 
 publishing {
     java {
@@ -15,23 +23,34 @@ publishing {
     repositories {
         mavenLocal()
 
-        maven(
-            name = "panda",
-            url = "https://repo.panda-lang.org",
-            username = "MAVEN_USERNAME",
-            password = "MAVEN_PASSWORD",
-            snapshots = false,
-            beta = false,
-        )
+        if (project.name in r2Modules) {
+            maven {
+                name = "r2"
+                url = uri("https://repo.playgamesgo.me/")
+                credentials {
+                    username = providers.gradleProperty("r2RepoUser").getOrElse(System.getenv("R2_REPO_USER") ?: "")
+                    password = providers.gradleProperty("r2RepoPassword").getOrElse(System.getenv("R2_REPO_PASSWORD") ?: "")
+                }
+            }
+        } else {
+            maven(
+                name = "panda",
+                url = "https://repo.panda-lang.org",
+                username = "MAVEN_USERNAME",
+                password = "MAVEN_PASSWORD",
+                snapshots = false,
+                beta = false,
+            )
 
-        maven(
-            name = "eternalcode",
-            url = "https://repo.eternalcode.pl",
-            username = "ETERNAL_CODE_MAVEN_USERNAME",
-            password = "ETERNAL_CODE_MAVEN_PASSWORD",
-            snapshots = true,
-            beta = true,
-        )
+            maven(
+                name = "eternalcode",
+                url = "https://repo.eternalcode.pl",
+                username = "ETERNAL_CODE_MAVEN_USERNAME",
+                password = "ETERNAL_CODE_MAVEN_PASSWORD",
+                snapshots = true,
+                beta = true,
+            )
+        }
     }
 }
 
